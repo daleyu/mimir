@@ -1,6 +1,6 @@
 ---
 name: improve-agent-efficiency
-description: Review what Mimir did and what it delegated in past sessions, from outside Mimir. Trace its dispatches, briefs, subagent results, and user corrections; write a review note on where the agents went wrong and why; then fix the cause in the charter, agent types, or skills (uncommitted, for the user to review) and record personal lessons in the Mimir home. Use when the user asks to review, audit, debug, or improve Mimir or its agents.
+description: Review what Mimir did and what it delegated in past sessions, from outside Mimir. Trace its dispatches, briefs, subagent results, and user corrections; write a review note on where the agents went wrong and why; then fix the cause in the charter, agent types, or skills (committed only as the repository's AGENTS.md allows) and record personal lessons in the Mimir home. Use when the user asks to review, audit, debug, or improve Mimir or its agents.
 ---
 
 The Mimir home is `${MIMIR_HOME:-$HOME/.mimir}` (HOME below). Resolve this
@@ -101,8 +101,8 @@ Put each fix where it will change future behavior, smallest change first:
   edit `REPO/skills/mimir/CHARTER.md`, `REPO/agents/*.md`, or the relevant skill.
   Keep them portable and free of personal data (see `REPO/AGENTS.md`). Tighten
   or replace an existing rule before adding one; the charter must stay short.
-  Never edit its Purpose section without the user's explicit approval. Do not
-  commit or push; the user reviews REPO changes.
+  Never edit its Purpose section without the user's explicit approval. Commit
+  and push only as `REPO/AGENTS.md` allows; otherwise leave the edits for review.
 - **Personal or project-specific lessons** (a tool pitfall, a preference about
   one project): append one line to the matching section of `HOME/notes/lessons.md`
   (Delegation, Corrections, or Rule changes). Append only; Mimir may be running.
