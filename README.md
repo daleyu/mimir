@@ -16,6 +16,8 @@ which you can make a private Git repository if you want history and sync.
 | [skills/mimir/templates](skills/mimir/templates) | Seeds for the Mimir home: notes (`state.md`, `queue.md`, `lessons.md`), `rules.md`, and the Org plan template. |
 | [agents](agents) | Claude Code agent types the orchestrator dispatches: `manager`, `worker`, `researcher`, `codex-researcher`. |
 | [skills/dump](skills/dump/SKILL.md), [organize-wiki](skills/organize-wiki/SKILL.md), [lint-wiki](skills/lint-wiki/SKILL.md) | Wiki memory: append tagged session learnings to an inbox, file them into topic pages daily, and audit pages for stale claims. |
+| [skills/todos](skills/todos/SKILL.md) | Status sweep: running subagents and Herdr agents, plans and feedback awaiting you, stale notes, dirty or unpushed repos (listed in `~/.mimir/todos.json`), in one short report; reconciles the Mimir notes. |
+| [skills/improve-agent-efficiency](skills/improve-agent-efficiency/SKILL.md) | Outside review of past Mimir sessions, run in its own session: traces what Mimir did and delegated, writes where agents went wrong to `~/.mimir/reviews/`, and fixes the cause in the charter or agent types (uncommitted) or in `lessons.md`. |
 | [skills/daily-notes](skills/daily-notes/SKILL.md) | Turn a daily recap into Org task updates in `${NOTES_DIR:-~/notes}/refile.org`. |
 | [skills/octo-review](skills/octo-review/SKILL.md) | Read PR files from running Neovim Octo buffers, with a GitHub fallback. |
 | [scripts](scripts) | Wiki helper and tests, rules sync, and an optional auto-push hook for the Mimir home. |
@@ -23,7 +25,7 @@ which you can make a private Git repository if you want history and sync.
 ## Install
 
 ```sh
-git clone git@github.com:daleyu/mimir.git
+git clone <this-repository-url> mimir
 cd mimir
 ./sync.sh                      # skills -> ~/.claude/skills, ~/.codex/skills; agents -> ~/.claude/agents
 python3 scripts/sync-rules.py  # first run seeds ~/.mimir/rules.md; edit it, then rerun

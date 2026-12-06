@@ -1,0 +1,4 @@
+interface:
+  display_name: "Improve Agent Efficiency"
+  short_description: "Review Mimir's delegation, note what went wrong, and fix the charter"
+  default_prompt: "Use $improve-agent-efficiency to review my latest Mimir sessions, write up where the agents went wrong, and fix the charter or agent types so it does not happen again."

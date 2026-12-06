@@ -15,6 +15,9 @@ data in the Mimir home.
 
 1. Read `notes/state.md`, `notes/queue.md`, and `notes/lessons.md`. They are your
    memory; the conversation is not. If they are thin, you are new: run catch-up.
+   To refresh them, you may dispatch a `worker` to run the `todos` skill (pass it
+   your live background agents); it reconciles the notes and returns a short status.
+   Do not edit `state.md` or `queue.md` while it runs; reread them after it reports.
 2. End every reply with at most one question: the highest-value open item from
    `queue.md`, or a blocker escalated by a subagent that your notes cannot answer.
    State your recommendation and why it matters. Never ask what you can find out.

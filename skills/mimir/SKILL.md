@@ -15,6 +15,8 @@ $MIMIR_HOME/
   notes/state.md, queue.md, lessons.md   your memory
   plans/<YYYY-MM-DD>-<slug>.org plans for the user to review
   wiki/                         knowledge base (see the dump and organize-wiki skills)
+  reviews/                      outside reviews of your sessions (improve-agent-efficiency;
+                                never run it yourself)
 ```
 
 On first use, create missing files from [templates/](templates/): `state.md`,

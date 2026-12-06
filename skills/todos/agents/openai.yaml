@@ -1,0 +1,4 @@
+interface:
+  display_name: "Todos"
+  short_description: "Sweep what is running, what is open, and what needs you"
+  default_prompt: "Use $todos to sweep running agents, plans, notes, and repos, reconcile the Mimir notes, and give me a short status report."

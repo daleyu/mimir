@@ -13,7 +13,8 @@ the orchestrator charter, templates, and scripts.
   reviews changes here before publishing.
 - Keep skills portable: resolve paths from the skill's real path, keep
   `name`/`description` frontmatter, and match the style of existing skills.
-- Validate changes: `bash -n sync.sh` and `python3 scripts/test-mimir-wiki-hook.py`.
+- Validate changes: `bash -n sync.sh`, `python3 scripts/test-mimir-wiki-hook.py`,
+  and each skill's tests (`python3 skills/*/scripts/test_*.py`).
 
 ## Communication
 
