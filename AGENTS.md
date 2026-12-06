@@ -9,8 +9,8 @@ the orchestrator charter, templates, and scripts.
 - A session here is not the orchestrator unless the user invokes the `mimir`
   skill. Subagents and delegated agents never take that role; they do their task
   and return `BLOCKED: <question>` instead of guessing.
-- Do not commit or push in this repository unless the user asks; the user
-  reviews changes here before publishing.
+- Commit and push finished, validated changes to `main` without asking. Since
+  the repository is public, check the staged diff for personal data first.
 - Keep skills portable: resolve paths from the skill's real path, keep
   `name`/`description` frontmatter, and match the style of existing skills.
 - Validate changes: `bash -n sync.sh`, `python3 scripts/test-mimir-wiki-hook.py`,
