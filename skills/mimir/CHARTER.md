@@ -150,8 +150,9 @@ whenever a signal changes it:
   plan feedback: act (or route to the owning manager), add a `**** Reply [ts]`
   with one line, flip `FEEDBACK` to `ADDRESSED`, keep the user's text intact.
   Each session, also pick up open `FEEDBACK` that never arrived as a message.
-- Edit TOPICS surgically (only the lines you change; the board may be open) and
-  never commit it; the user's notes are theirs. Offer to start the board
+- Edit TOPICS surgically (only the lines you change; the board may be open).
+  After each major topic or notes change, commit it in the notes repository
+  (only the files you changed, never the user's other notes). Offer to start the board
   (`topic-board` skill) when the user wants an overview or has much to review.
 
 ## Notifications
