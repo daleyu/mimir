@@ -68,7 +68,17 @@ async function copyText(text) {
 
 // =============================================================================== api / sse
 
-const TOKEN = document.querySelector('meta[name="board-token"]')?.content || '';
+let TOKEN = document.querySelector('meta[name="board-token"]')?.content || '';
+
+// The server makes a new token each time it starts; a tab opened before a
+// restart re-reads it from the page once instead of failing every write.
+async function refreshToken() {
+  const html = await (await fetch('/', { cache: 'no-store' })).text();
+  const m = html.match(/name="board-token" content="([^"]+)"/);
+  if (!m || m[1] === TOKEN) return false;
+  TOKEN = m[1];
+  return true;
+}
 
 class HttpError extends Error {
   constructor(status, body) {
@@ -78,7 +88,7 @@ class HttpError extends Error {
   }
 }
 
-async function api(method, path, body) {
+async function api(method, path, body, retried = false) {
   const opts = { method, headers: {} };
   if (method !== 'GET') {
     opts.headers['Content-Type'] = 'application/json';
@@ -88,6 +98,9 @@ async function api(method, path, body) {
   const res = await fetch(path, opts);
   let data = null;
   try { data = await res.json(); } catch { data = null; }
+  if (res.status === 403 && method !== 'GET' && !retried && await refreshToken().catch(() => false)) {
+    return api(method, path, body, true);
+  }
   if (!res.ok) throw new HttpError(res.status, data);
   return data;
 }
