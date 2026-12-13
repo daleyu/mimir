@@ -67,22 +67,32 @@ Comments on no topic go to a `general` topic.
 
 ## Keys
 
-Leader is Space. `?` lists every binding; `Esc` clears a pending key.
+Leader is Space; a pending key times out after 300 ms and `Esc` clears it.
+`g?` lists every binding and `<leader>p` runs any of them by name.
 
 | Keys | Action |
 | --- | --- |
-| `]` `[`, `gt` `gT`, `1` `2` `3` | next, previous, or numbered tab |
-| `j` `k`, `h` `l`, `gg` `G`, `C-d` `C-u` | move (counts like `5j` work) |
-| `Enter`, `Esc` or `q` | open topic, close panel |
-| `H` `L` | move card to previous or next status |
-| `x` | toggle the focused action |
-| `/` | filter topics |
-| `<leader>ma`, `<leader>mg` | comment on the focused item, general comment |
+| `]` `[`, `]g` `[g`, `gt` `gT` | next or previous tab |
+| `j` `k`, `h` `l`, `gg` `G`, `C-d` `C-u`, `C-f` `C-b` | move; `h` `l` also switch between sidebar and main pane; counts like `5j` work |
+| `H` `M` `L`, `zz` `zt` `zb`, `C-j` `C-k` | top, middle, bottom visible item; scroll the cursor; scroll without moving |
+| `]]` `[[`, `{` `}` | next or previous heading or topic |
+| `n` `N` | next or previous match for the filter, else open question or action |
+| `Enter`, `o`, `i` | open, open the topic's doc, open the topic's items panel |
+| `Esc` or `q` | close panel, doc, or sidebar focus |
+| `<` `>` | move the topic to the previous or next status |
+| `x`, `y` | toggle the focused action, yank the block's text |
+| `/`, `<leader><CR>`, `<leader>/` | filter, clear the filter, grep all topics |
+| `<leader>f`, `<leader>p`, `<leader>,` | find a topic or doc, command palette, opened topics |
+| `gb`, `C-o` `C-i`, `m{a-z}` `'{a-z}` | alternate topic, jump list, marks |
+| `<leader>a`, `C-e`, `<leader>1` `2` `3` | pin a topic, pin menu, go to a pin |
+| `<leader>e` or `<leader><Space>` | toggle the sidebar |
+| `<leader>ma`, `<leader>mg` | comment on the focused block (or selected text), general comment |
 | `<leader>me`, `<leader>md`, `<leader>mD` | edit, delete, delete all drafts |
-| `]r` `[r`, `<leader>ml`, `<leader>mt` | next or previous draft, list, show all |
-| `<leader>my`, `<leader>ms` | copy drafts, submit drafts |
-| `<leader>mm` | action picker |
-| `<leader>t` | cycle theme |
+| `]r` `[r`, `<leader>ml`, `<leader>mt` | next or previous draft, list drafts, show all inline |
+| `<leader>my`, `<leader>ms`, `<leader>mp` | copy drafts, send drafts to Mimir, pick the target pane |
+| `<leader>mm` | comment action menu |
+| `<leader>tt`, `<leader>tc` | cycle theme, compact cards |
+| `g?` | help |
 
 The comment editor is Vim (CodeMirror): it starts in insert mode; `<CR>` in
 normal mode, `C-s`, `:w`, `:wq`, or `:x` saves; `q`, `Esc`, or `:q` closes and

@@ -33,7 +33,23 @@ Summarise the change.
 FAKE_HERDR = r"""#!/bin/sh
 dir=$FAKE_HERDR_DIR
 { for a in "$@"; do printf '%s\n' "$a"; done; echo ---; } >>"$dir/calls"
+[ "$1 $2" = "agent prompt" ] && printf '%s' "$4" >"$dir/last-prompt"
+rule=──────────────────────────────────────────────────
 case "$1 $2" in
+  "pane read") # one reply per call from $dir/read: delivered | pasted | inline | fail
+     reply=$(head -n 1 "$dir/read" 2>/dev/null); reply=${reply:-delivered}
+     [ -f "$dir/read" ] && tail -n +2 "$dir/read" >"$dir/read.rest" && mv "$dir/read.rest" "$dir/read"
+     first=$(head -n 1 "$dir/last-prompt")
+     case $reply in
+       delivered) printf '❯ %s\n\n✻ Working…\n%s\n❯ \n%s\n  status ────── 0%%\n' "$first" "$rule" "$rule" ;;
+       pasted) printf '%s\n❯ [Pasted text #1 +%d lines]\n%s\n' "$rule" "$(wc -l <"$dir/last-prompt")" "$rule" ;;
+       inline) printf '%s\n❯ %s\n  more\n%s\n' "$rule" "$first" "$rule" ;;
+       nobox) echo 'plain screen' ;;
+       *) echo '{"error":{"code":"read_failed"}}' >&2; exit 1 ;;
+     esac ;;
+  "agent wait") r=$(cat "$dir/wait" 2>/dev/null || echo ok)
+     [ "$r" = ok ] && echo '{"result":{}}' && exit 0
+     printf '{"error":{"code":"%s","message":"fake"}}\n' "$r" >&2; exit 1 ;;
   "agent list") printf '{"result":{"agents":[{"agent":"claude","pane_id":"w1:p2","agent_status":"%s","cwd":"/tmp/x","terminal_title_stripped":"demo"}]}}\n' "$(cat "$dir/status")" ;;
   "agent prompt") r=$(cat "$dir/prompt" 2>/dev/null || echo ok)
      [ "$r" = ok ] && echo '{"result":{}}' && exit 0
@@ -74,11 +90,14 @@ class BoardTest(unittest.TestCase):
         os.makedirs(os.path.dirname(self.fake))
         self.write(self.fake, FAKE_HERDR)
         os.chmod(self.fake, stat.S_IRWXU)
-        self.env = {k: os.environ.get(k) for k in ("HERDR_BIN", "FAKE_HERDR_DIR")}
+        self.env = {k: os.environ.get(k) for k in ("HERDR_BIN", "HERDR_BIN_PATH", "FAKE_HERDR_DIR")}
+        os.environ.pop("HERDR_BIN_PATH", None)
         os.environ["HERDR_BIN"] = self.fake
         os.environ["FAKE_HERDR_DIR"] = self.herdr_dir
         self.old_poll = board.POLL_SECONDS
         board.POLL_SECONDS = 0.05
+        self.old_settle = board.SETTLE_SECONDS
+        board.SETTLE_SECONDS = 0
 
         self.board = board.Board(self.topics, "w1:p2", "flag")
         self.board.web = self.web
@@ -92,6 +111,7 @@ class BoardTest(unittest.TestCase):
         self.srv.shutdown()
         self.srv.server_close()
         board.POLL_SECONDS = self.old_poll
+        board.SETTLE_SECONDS = self.old_settle
         for k, v in self.env.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -276,11 +296,48 @@ class BoardTest(unittest.TestCase):
 
     def test_submit_working(self):
         self.write(os.path.join(self.herdr_dir, "status"), "working")
-        r = self.submit()[1]
-        self.assertTrue(r["delivered"])
-        prompt = self.calls()[1]
-        self.assertEqual(prompt[:3], ["agent", "prompt", "w1:p2"])
-        self.assertNotIn("--wait", prompt)
+        read = ["pane", "read", "w1:p2", "--source", "detection"]
+        enter = ["agent", "send-keys", "w1:p2", "enter"]
+        cases = [  # pane read replies -> delivered, expected calls after list + prompt
+            ("delivered\n", True, [read]),
+            ("pasted\ndelivered\n", True, [read, enter, read]),
+            ("inline\ndelivered\n", True, [read, enter, read]),
+            ("inline\npasted\n", False, [read, enter, read]),
+            ("fail\n", False, [read]),
+            ("nobox\n", False, [read]),
+        ]
+        for replies, ok, tail in cases:
+            with self.subTest(replies=replies):
+                self.write(self.topics, TOPICS)
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(os.path.join(self.herdr_dir, "calls"))
+                self.write(os.path.join(self.herdr_dir, "read"), replies)
+                r = self.submit()[1]
+                self.assertEqual(r["delivered"], ok, r["detail"])
+                calls = self.calls()
+                self.assertEqual(calls[1][:3], ["agent", "prompt", "w1:p2"])
+                self.assertNotIn("--wait", calls[1])
+                self.assertEqual(calls[2:], tail)
+
+    def test_input_box(self):
+        rule = "\u2500" * 40
+        screen = "out\n%s\n\u276f\u00a0hello   world\n  more\n%s\n status \u2500\u2500 x" % (rule, rule)
+        self.assertEqual(board.input_box(screen), "hello world more")
+        self.assertIsNone(board.input_box("no rules"))
+        self.assertTrue(board.holds("[Pasted text #2 +3 lines]", "a\nb\nc\nd"))
+        self.assertFalse(board.holds("[Pasted text #2 +30 lines]", "zz\nqq"))
+        self.assertTrue(board.holds("x hello world y", "hello   world\nsecond"))
+        self.assertFalse(board.holds("", "hello"))
+
+    def test_herdr_bin_env(self):
+        os.environ.pop("HERDR_BIN")
+        os.environ["HERDR_BIN_PATH"] = "/x/herdr"
+        self.assertEqual(board.herdr_bin(), "/x/herdr")
+        os.environ["HERDR_BIN"] = "/y/herdr"
+        self.assertEqual(board.herdr_bin(), "/y/herdr")
+        del os.environ["HERDR_BIN_PATH"]
+        del os.environ["HERDR_BIN"]
+        self.assertEqual(board.herdr_bin(), "herdr")
 
     def test_submit_retries_enter(self):
         # stderr stall code, any other non-zero exit, and "stalled" on stdout with exit 0.
@@ -294,8 +351,18 @@ class BoardTest(unittest.TestCase):
                 self.assertTrue(r["delivered"], r["detail"])
                 self.assertIn("pressed Enter again", r["detail"])
                 calls = self.calls()
-                self.assertEqual(len(calls), 3)
-                self.assertEqual(calls[-1], ["agent", "send-keys", "w1:p2", "enter"])
+                self.assertEqual(len(calls), 4)
+                self.assertEqual(calls[2], ["agent", "send-keys", "w1:p2", "enter"])
+                self.assertEqual(calls[3], ["agent", "wait", "w1:p2", "--timeout", "3000",
+                                            "--until", "working", "--until", "blocked"])
+
+    def test_submit_wait_fails_after_enter(self):
+        self.write(os.path.join(self.herdr_dir, "prompt"), "agent_prompt_stalled")
+        self.write(os.path.join(self.herdr_dir, "wait"), "timeout")
+        r = self.submit()[1]
+        self.assertFalse(r["delivered"])
+        self.assertIn("did not start after a retried Enter", r["detail"])
+        self.assertIn("timeout", r["detail"])
 
     def test_submit_enter_fails(self):
         self.write(os.path.join(self.herdr_dir, "prompt"), "pane_busy")

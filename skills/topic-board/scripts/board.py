@@ -51,6 +51,9 @@ STATIC_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".css": "te
                 ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 MAX_BODY = 1 << 20
 POLL_SECONDS = 0.5
+SETTLE_SECONDS = 0.7  # let Claude Code redraw before reading its input box
+RULE = "\u2500" * 10
+PASTED = re.compile(r"\[Pasted text #\d+ \+(\d+) lines?\]")
 PING_SECONDS = 15.0
 
 
@@ -100,7 +103,7 @@ def inside(root: str, rel: str) -> Optional[str]:
 # --- herdr ----------------------------------------------------------------
 
 def herdr_bin() -> str:
-    return os.environ.get("HERDR_BIN") or "herdr"
+    return os.environ.get("HERDR_BIN") or os.environ.get("HERDR_BIN_PATH") or "herdr"
 
 
 def herdr_available() -> bool:
@@ -142,6 +145,47 @@ def list_agents() -> list[dict]:
              "cwd": tilde(a.get("cwd") or "")} for a in agents if isinstance(a, dict)]
 
 
+def input_box(screen: str) -> Optional[str]:
+    """Text of Claude Code's `❯` input box (between the last two full-width rules), collapsed."""
+    lines = screen.split("\n")
+    rules = [i for i, ln in enumerate(lines)
+             if ln.strip().startswith(RULE) and not ln.strip().replace("\u2500", "")]
+    if len(rules) < 2:
+        return None
+    box = " ".join(lines[rules[-2] + 1:rules[-1]]).replace("\u00a0", " ")
+    box = re.sub(r"^\s*\u276f", "", box)
+    return re.sub(r"\s+", " ", box).strip()
+
+
+def holds(box: str, text: str) -> bool:
+    """Whether the input box still holds text, pasted-collapsed or inline (first 40 chars)."""
+    newlines = text.count("\n")
+    if any(abs(int(n) - newlines) <= 1 for n in PASTED.findall(box)):
+        return True
+    first = re.sub(r"\s+", " ", text.strip().split("\n", 1)[0])[:40]
+    return bool(first) and first in box
+
+
+def confirm_left_box(pane: str, text: str) -> tuple[bool, str]:
+    """After a prompt to a 'working' Claude, check the text left its input box; Enter once if not."""
+    for retried in (False, True):
+        time.sleep(SETTLE_SECONDS)
+        ok, out, msg = herdr(["pane", "read", pane, "--source", "detection"], timeout=5)
+        if not ok:
+            return False, "could not read the agent's screen: " + msg
+        box = input_box(out)
+        if box is None:
+            return False, "could not find the agent's input box"
+        if not holds(box, text):
+            return True, "queued for %s%s" % (pane, " (pressed Enter again)" if retried else "")
+        if retried:
+            return False, "the prompt is still in %s's input box after a retried Enter" % pane
+        sent, _, kmsg = herdr(["agent", "send-keys", pane, "enter"])
+        if not sent:
+            return False, "the prompt stuck in the input box and Enter failed: " + kmsg
+    return False, "unreachable"
+
+
 def deliver(pane: Optional[str], text: str) -> tuple[bool, str]:
     """Send text to an agent pane, monku-style. (delivered, detail)."""
     if not pane:
@@ -152,19 +196,30 @@ def deliver(pane: Optional[str], text: str) -> tuple[bool, str]:
     if agent is None:
         return False, "pane %s is not a Herdr agent" % pane
     if agent["status"] == "working":
+        # Herdr also reports Claude as working while it idles waiting on background agents,
+        # so for Claude check the text actually left its input box.
         ok, _, msg = herdr(["agent", "prompt", pane, text], timeout=15)
-        return ok, "queued for %s (working)" % pane if ok else "prompt failed: " + msg
-    ok, out, msg = herdr(["agent", "prompt", pane, text, "--wait", "--timeout", "6000",
-                          "--until", "working", "--until", "blocked"], timeout=15)
+        if not ok:
+            return False, "prompt failed: " + msg
+        if agent.get("agent") != "claude":
+            return True, "queued for %s (working)" % pane
+        return confirm_left_box(pane, text)
+    started = ["--until", "working", "--until", "blocked"]
+    ok, out, msg = herdr(["agent", "prompt", pane, text, "--wait", "--timeout", "6000"] + started,
+                         timeout=15)
     stalled = any(w in (out + msg).lower() for w in ("stalled", "timeout"))
     if ok and not stalled:
         return True, "delivered to %s" % pane
     # Any failure or stall: the Enter may have been swallowed, so press it once more.
     why = msg or "stalled"
     sent, _, kmsg = herdr(["agent", "send-keys", pane, "enter"])
-    if sent:
-        return True, "delivered to %s (pressed Enter again after: %s)" % (pane, why)
-    return False, "prompt failed (%s) and Enter failed: %s" % (why, kmsg)
+    if not sent:
+        return False, "prompt failed (%s) and Enter failed: %s" % (why, kmsg)
+    woke, _, wmsg = herdr(["agent", "wait", pane, "--timeout", "3000"] + started, timeout=10)
+    if woke:
+        return True, "delivered to %s (pressed Enter again after: %s; agent started)" % (pane, why)
+    return False, "the prompt stalled (%s) and the agent did not start after a retried Enter: %s" % (
+        why, wmsg)
 
 
 def format_message(comments: list[dict], titles: dict[str, str], path: str) -> str:

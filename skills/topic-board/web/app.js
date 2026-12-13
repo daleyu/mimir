@@ -850,18 +850,18 @@ function renderTop() {
     btn(S.submitting ? 'Sending…' : 'Send to Mimir', submitDrafts, 'send', !n || S.submitting, 'Submit all draft comments (␣ms)'),
     btn('Find', topicPicker, '', false, '␣f'),
     btn('Commands', commandPalette, '', false, '␣p'),
-    btn(h('span', null, h('span', { class: 'ring' }), theme), themeMenu, 'theme', false, '␣t cycles'));
+    btn(h('span', null, h('span', { class: 'ring' }), theme), themeMenu, 'theme', false, 'Theme (␣tt cycles)'));
 }
 
 // Hint lines are built from the binding table, so they only ever name keys that are mapped.
 const HINTS = {
   board: [[['h', 'l'], 'columns'], [['j', 'k'], 'cards'], [['<C-d>', '<C-u>'], 'half page'], [['gg', 'G'], 'first/last'],
     [['n', 'N'], 'next open'], [['zz'], 'center'], [['<CR>'], 'open'], [['i'], 'open items'], [['o'], 'doc'], [['<lt>', '>'], 'status'],
-    [['<leader>ma'], 'comment'], [['<leader>mm'], 'actions'], [['<leader>ms'], 'send to Mimir'], [[']g', '[g'], 'tabs'],
+    [['<leader>ma'], 'comment'], [['<leader>mm'], 'actions'], [['<leader>ms'], 'send to Mimir'], [[']', '['], 'tabs'],
     [['<leader>f'], 'picker'], [['<leader>p'], 'commands'], [['g?'], 'help']],
   inbox: [[['j', 'k'], 'items'], [['<CR>'], 'go to topic'], [['x'], 'toggle action'], [['n', 'N'], 'next open'],
     [['<leader>ma'], 'comment'], [['<leader>me'], 'edit draft'], [['<leader>md'], 'delete draft'], [['<leader>ms'], 'send to Mimir'],
-    [[']g', '[g'], 'tabs'], [['<leader>f'], 'picker'], [['<leader>p'], 'commands'], [['g?'], 'help']],
+    [[']', '['], 'tabs'], [['<leader>f'], 'picker'], [['<leader>p'], 'commands'], [['g?'], 'help']],
 };
 
 function hintLine(view) {
@@ -2509,6 +2509,9 @@ function actionPicker() {
 // One table of bindings (keymap.md is the source): [lhs, desc, fn({count, count1}), section, opts].
 const J = (fn) => (a) => { pushJump(); return fn(a); }; // record a jump first
 const BINDINGS = [
+  // Bare ] and [ are also prefixes (]g ]r ]] ]b); keys.js fires them after the 300 ms timeout.
+  [']', 'Next tab', ({ count1 }) => cycleTab(1, count1), 'Tabs'],
+  ['[', 'Previous tab', ({ count1 }) => cycleTab(-1, count1), 'Tabs'],
   [']g', 'Next tab', ({ count1 }) => cycleTab(1, count1), 'Tabs'],
   ['[g', 'Previous tab', ({ count1 }) => cycleTab(-1, count1), 'Tabs'],
   ['gt', 'Next tab', ({ count1 }) => cycleTab(1, count1), 'Tabs'],
