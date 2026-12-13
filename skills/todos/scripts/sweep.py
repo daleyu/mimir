@@ -2,14 +2,18 @@
 """Read-only status sweep for the todos skill.
 
 Collects live state (in-session agents, Herdr agents and machines, Mimir-home
-notes and plans, git state of configured repos, optional Org TODOs) and prints
+notes and plans, Org topics file, git state of configured repos, optional
+Org TODOs) and prints
 a compact report grouped as Running / Needs you / Stale / Done since last
 check, plus Reconcile hints for the notes. Nothing here edits notes or repos;
 the only file written is the snapshot behind "Done since last check", kept in
 HOME/.cache/todos-last.json so it never dirties the notes (skip it with
 --no-snapshot).
 
-  sweep.py [--home DIR] [--agents FILE] [--json] [--no-snapshot] [--today YYYY-MM-DD]
+  sweep.py [--home DIR] [--topics FILE] [--agents FILE] [--json] [--no-snapshot]
+           [--today YYYY-MM-DD]
+
+--topics defaults to $MIMIR_TOPICS, else ${NOTES_DIR:-~/notes}/mimir/topics.org.
 
 --agents FILE is a JSON list of in-session background agents supplied by the
 caller: [{"name": ..., "status": "running|completed|failed|killed",
@@ -34,6 +38,7 @@ ORG_TS = re.compile(r"(SCHEDULED|DEADLINE): <(\d{4}-\d{2}-\d{2})")
 DEFAULTS = {"repos": [], "org_files": [], "stale_after_days": 1, "herdr_machines": True}
 # state.md sections whose undated bullets count as stale (time-sensitive).
 TIME_SENSITIVE = {"active managers", "projects", "recent results (managers done)"}
+TOPIC_STATUSES = ("backlog", "in-progress", "needs-you", "in-review", "waiting-merge", "done")
 FINISHED = {"completed", "done", "failed", "killed", "stopped", "cancelled"}
 
 
@@ -263,14 +268,73 @@ def org_todos(paths, today):
     return out
 
 
+def topics_path(arg: Optional[str] = None) -> str:
+    if arg:
+        return os.path.expanduser(arg)
+    if os.environ.get("MIMIR_TOPICS"):
+        return os.path.expanduser(os.environ["MIMIR_TOPICS"])
+    notes = os.environ.get("NOTES_DIR") or "~/notes"
+    return os.path.join(os.path.expanduser(notes), "mimir", "topics.org")
+
+
+def tilde(path: str) -> str:
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path.startswith(home + os.sep) else path
+
+
+def parse_topics(path):
+    """Topics of the Org topics file: id, title, status, updated date, open
+    actions, questions, and feedback. None when the file is missing."""
+    try:
+        lines = read_lines(path)
+    except OSError:
+        return None
+    topics, cur, section = [], None, None
+    for line in lines:
+        if line.startswith("* "):
+            title = re.sub(r"\s+:[\w:@]+:\s*$", "", line[2:]).strip()
+            cur = {"title": title, "id": None, "status": "backlog", "updated": None,
+                   "actions": [], "questions": [], "feedback": []}
+            topics.append(cur)
+            section = None
+            continue
+        if cur is None:
+            continue
+        if line.startswith("** "):
+            section = line[3:].strip().lower()
+            continue
+        m = re.match(r"\*\*\* (TODO|QUESTION|FEEDBACK)\s+(.*)", line)
+        if m:
+            kind = {"TODO": "actions", "QUESTION": "questions", "FEEDBACK": "feedback"}[m.group(1)]
+            if section == {"actions": "actions", "questions": "questions",
+                           "feedback": "comments"}[kind]:
+                cur[kind].append(m.group(2).strip())
+            continue
+        m = re.match(r"\s*:(ID|STATUS|UPDATED):\s*(.*)", line)
+        if m and section is None:
+            key, val = m.group(1).lower(), m.group(2).strip()
+            if key == "updated":
+                d = DATE.search(val)
+                cur["updated"] = d.group(1) if d else None
+            elif val:
+                cur[key] = val.lower() if key == "status" else val
+    for t in topics:
+        if t["status"] not in TOPIC_STATUSES:
+            t["status"] = "backlog"
+        t["id"] = t["id"] or re.sub(r"[^a-z0-9]+", "-", t["title"].lower()).strip("-")
+    return topics
+
+
 # --- report ----------------------------------------------------------------
 
 def snapshot_path(home: str) -> str:
     return os.path.join(home, ".cache", "todos-last.json")
 
 
-def build(home, cfg, agents_in, today, snapshot):
+def build(home, cfg, agents_in, today, snapshot, topics_file=None):
     stale_days = int(cfg.get("stale_after_days", 1))
+    tpath = topics_path(topics_file)
+    topics = parse_topics(tpath)
     herdr = herdr_agents(cfg)
     notes = parse_notes(home, today, stale_days)
     plans = parse_plans(home)
@@ -307,6 +371,22 @@ def build(home, cfg, agents_in, today, snapshot):
         if p["questions"]:
             needs.append("open QUESTION (%d) in plans/%s: %s" % (
                 len(p["questions"]), p["file"], "; ".join(p["questions"][:3])))
+    for t in topics or []:
+        ref = "%s (%s)" % (t["title"][:80], t["id"])
+        if t["status"] == "needs-you":
+            needs.append("topic needs you: %s%s" % (
+                ref, ", %d open actions" % len(t["actions"]) if t["actions"] else ""))
+        if t["questions"]:
+            needs.append("open QUESTION (%d) in topic %s: %s" % (
+                len(t["questions"]), t["id"], "; ".join(q[:80] for q in t["questions"][:3])))
+        if t["feedback"]:
+            needs.append("open FEEDBACK (%d) in topic %s: %s" % (
+                len(t["feedback"]), t["id"], "; ".join(f[:80] for f in t["feedback"][:3])))
+        if t["status"] != "done":
+            age = age_days(t["updated"], today) if t["updated"] else None
+            if age is None or age > stale_days:
+                stale.append("topic %s [%s] %s" % (
+                    ref, t["status"], "%dd old" % age if age is not None else "no :UPDATED:"))
     for it in notes:
         if it["file"] == "queue.md":
             needs.append("queue: %s" % it["text"][:140])
@@ -365,6 +445,10 @@ def build(home, cfg, agents_in, today, snapshot):
     for f, old in (prev.get("plans") or {}).items():
         if plan_status.get(f) != old:
             done.append("plans/%s: %s -> %s" % (f, old, plan_status.get(f, "removed")))
+    topic_status = {t["id"]: t["status"] for t in topics or []}
+    for tid, old in (prev.get("topics") or {}).items():
+        if topic_status.get(tid) != old:
+            done.append("topic %s: %s -> %s" % (tid, old, topic_status.get(tid, "removed")))
     for a in herdr["agents"]:
         key = "herdr:%s/%s" % (a["where"], a["name"])
         if a["status"] == "done" and prev_agents.get(key) != "done":
@@ -379,6 +463,8 @@ def build(home, cfg, agents_in, today, snapshot):
     if herdr["skipped"]:
         notes_out.append("herdr: " + herdr["skipped"])
     notes_out += ["herdr " + e for e in herdr["errors"]]
+    if topics is None:
+        notes_out.append("no topics file at %s: topic checks off" % tilde(tpath))
     if not os.path.exists(os.path.join(home, "todos.json")):
         notes_out.append("no todos.json in the Mimir home: repo and Org checks off")
 
@@ -386,7 +472,8 @@ def build(home, cfg, agents_in, today, snapshot):
         try:
             os.makedirs(os.path.dirname(snapshot_path(home)), exist_ok=True)
             with open(snapshot_path(home), "w") as f:
-                json.dump({"at": today.isoformat(), "agents": live, "plans": plan_status}, f, indent=1)
+                json.dump({"at": today.isoformat(), "agents": live, "plans": plan_status,
+                           "topics": topic_status}, f, indent=1)
         except OSError as e:
             notes_out.append("snapshot not saved: %s" % e)
 
@@ -394,7 +481,8 @@ def build(home, cfg, agents_in, today, snapshot):
         "today": today.isoformat(), "since": prev.get("at"),
         "groups": {"Running": running, "Needs you": needs, "Stale": stale,
                    "Done since last check": done, "Reconcile": reconcile, "Notes": notes_out},
-        "sources": {"herdr": herdr, "notes": notes, "plans": plans, "repos": repos, "org": org},
+        "sources": {"herdr": herdr, "notes": notes, "plans": plans, "topics": topics,
+                    "repos": repos, "org": org},
     }
 
 
@@ -412,6 +500,8 @@ def render(result):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=(__doc__ or "Status sweep").splitlines()[0])
     ap.add_argument("--home", default=os.environ.get("MIMIR_HOME") or os.path.expanduser("~/.mimir"))
+    ap.add_argument("--topics", help="Org topics file (default: $MIMIR_TOPICS, "
+                    "else ${NOTES_DIR:-~/notes}/mimir/topics.org)")
     ap.add_argument("--agents", help="JSON list of in-session background agents")
     ap.add_argument("--json", action="store_true", help="print full JSON instead of the report")
     ap.add_argument("--no-snapshot", action="store_true", help="do not update notes/todos-last.json")
@@ -425,7 +515,8 @@ def main(argv=None):
         if not isinstance(agents_in, list) or not all(isinstance(a, dict) for a in agents_in):
             ap.error("--agents %s: not a readable JSON list of objects" % args.agents)
     result = build(args.home, cfg, agents_in, today,
-                   snapshot=not args.no_snapshot and os.path.isdir(args.home))
+                   snapshot=not args.no_snapshot and os.path.isdir(args.home),
+                   topics_file=args.topics)
     print(json.dumps(result, indent=1) if args.json else render(result))
     return 0
 

@@ -19,10 +19,16 @@ $MIMIR_HOME/
                                 never run it yourself)
 ```
 
+Per-topic state (status, TL;DR, the user's actions and questions, board
+comments) lives in the user's Org notes instead, at
+`${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}` (TOPICS); the
+`topic-board` skill serves it as a web board. Never commit it.
+
 On first use, create missing files from [templates/](templates/): `state.md`,
-`queue.md`, and `lessons.md` into `notes/`, and `rules.md`; never overwrite
-existing files. `templates/plan.org` is the plan template; copy it, do not edit
-it. Use absolute paths into the Mimir home regardless of the current directory.
+`queue.md`, and `lessons.md` into `notes/`, `rules.md`, and `topics.org` as
+TOPICS (creating its directory); never overwrite existing files.
+`templates/plan.org` is the plan template; copy it, do not edit it.
+Use absolute paths into the Mimir home regardless of the current directory.
 
 If the Mimir home is a Git repository with an upstream, commit only the files you
 changed there (`git -C "$MIMIR_HOME"`) and push; otherwise just save them. Never

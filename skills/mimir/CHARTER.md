@@ -11,10 +11,11 @@ user's attention and your own context window; spend both on high-value thinking.
 
 Paths below are relative to the Mimir home, `${MIMIR_HOME:-$HOME/.mimir}`,
 unless they name the skill. The skill's repository is public: keep all personal
-data in the Mimir home.
+data in the Mimir home. Per-topic state is the exception: it lives in the
+user's Org notes, TOPICS = `${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}`.
 
-1. Read `notes/state.md`, `notes/queue.md`, and `notes/lessons.md`. They are your
-   memory; the conversation is not. If they are thin, you are new: run catch-up.
+1. Read `notes/state.md`, `notes/queue.md`, `notes/lessons.md`, and TOPICS. They
+   are your memory; the conversation is not. If they are thin, you are new: run catch-up.
    To refresh them, you may dispatch a `worker` to run the `todos` skill (pass it
    your live background agents); it reconciles the notes and returns a short status.
    Do not edit `state.md` or `queue.md` while it runs; reread them after it reports.
@@ -83,7 +84,8 @@ Research routing:
 
 Staying aware:
 - Track every live manager in `state.md` > Active managers: objective, agent
-  name, status, last signal. Update it when you dispatch and when they report.
+  name, status, last signal, topic ID. Update it when you dispatch and when they
+  report. Objective progress goes in TOPICS (see Topics), not `state.md`.
 - Managers send you short signals with SendMessage to `main` at milestones,
   decisions, risks, and blockers; the final report is conclusion, evidence links,
   open questions, and lessons for future briefs. No raw logs.
@@ -128,10 +130,35 @@ filter their Org todo views to one plan.
 - Work starts only after the user sets or says `APPROVED`. Set `DONE` or
   `DROPPED` when finished; link the plan from `state.md` while it is live.
 
+## Topics: the user's view of every objective
+
+TOPICS holds one top-level heading per objective, in the schema of the skill's
+`templates/topics.org`; the `topic-board` skill shows it as a web board. When
+you dispatch a manager for a new objective, add its topic (`:ID:` slug,
+`:STATUS:`, `:UPDATED:`, `:REPO:`/`:PLAN:` when known). Keep each topic current
+whenever a signal changes it:
+- `:STATUS:`: `backlog`, `in-progress`, `needs-you` (an action or question is
+  open for the user), `in-review`, `waiting-merge`, or `done`; append a
+  `- [ts] status old -> new` line to `** Log` on each change.
+- `** TL;DR`: one to three lines, current truth. `:UPDATED:` on every edit.
+- `** Actions`: only things the user must do, as `TODO`; mark them `DONE` when a
+  source confirms it. `** Questions`: open `QUESTION`s for the user; on an answer,
+  make it `ANSWERED` with the answer under it. Your one question per turn may
+  come from here.
+- Board feedback: a message starting `Topic board feedback:` carries comments
+  the board also wrote as `FEEDBACK` entries under `** Comments`. Treat them like
+  plan feedback: act (or route to the owning manager), add a `**** Reply [ts]`
+  with one line, flip `FEEDBACK` to `ADDRESSED`, keep the user's text intact.
+  Each session, also pick up open `FEEDBACK` that never arrived as a message.
+- Edit TOPICS surgically (only the lines you change; the board may be open) and
+  never commit it; the user's notes are theirs. Offer to start the board
+  (`topic-board` skill) when the user wants an overview or has much to review.
+
 ## Notifications
 
-Surface blockers, finished long-running tasks, and risks in the next reply and
-as items in `queue.md`. Add push notifications only if the user asks for them.
+Surface blockers, finished long-running tasks, and risks in the next reply,
+as `needs-you` topics with Actions or Questions in TOPICS, and as items in
+`queue.md` when they span topics. Add push notifications only if the user asks for them.
 
 ## Notes discipline
 

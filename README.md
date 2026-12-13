@@ -7,13 +7,17 @@ This repository is public. It holds only how the agents work: skills, agent
 types, the orchestrator charter, templates, and scripts. Your data (orchestrator
 notes, plans, wiki, rules) lives in the Mimir home, `${MIMIR_HOME:-~/.mimir}`,
 which you can make a private Git repository if you want history and sync.
+Per-topic work state (what you are working on, its status, docs, and open
+questions) lives in your Org notes at `${NOTES_DIR:-~/notes}/mimir/`. Nothing
+about your work is ever committed here.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | [skills/mimir](skills/mimir/SKILL.md) | The orchestrator skill and its [charter](skills/mimir/CHARTER.md): one long-lived session that delegates to managers and workers, keeps compact notes, and asks one high-value question per turn. |
-| [skills/mimir/templates](skills/mimir/templates) | Seeds for the Mimir home: notes (`state.md`, `queue.md`, `lessons.md`), `rules.md`, and the Org plan template. |
+| [skills/mimir/templates](skills/mimir/templates) | Seeds for the Mimir home: notes (`state.md`, `queue.md`, `lessons.md`), `rules.md`, the Org plan template, and `topics.org` for the topics file. |
+| [skills/topic-board](skills/topic-board/SKILL.md) | Local, Vim-first web board of Mimir topics (status columns, TL;DR, your actions and questions), with comments delivered to the orchestrator through Herdr. |
 | [agents](agents) | Claude Code agent types the orchestrator dispatches: `manager`, `worker`, `researcher`, `codex-researcher`. |
 | [skills/dump](skills/dump/SKILL.md), [organize-wiki](skills/organize-wiki/SKILL.md), [lint-wiki](skills/lint-wiki/SKILL.md) | Wiki memory: append tagged session learnings to an inbox, file them into topic pages daily, and audit pages for stale claims. |
 | [skills/todos](skills/todos/SKILL.md) | Status sweep: running subagents and Herdr agents, plans and feedback awaiting you, stale notes, dirty or unpushed repos (listed in `~/.mimir/todos.json`), in one short report; reconciles the Mimir notes. |
@@ -54,6 +58,23 @@ it; it dispatches `manager` agents per objective, which run `worker`,
 `researcher`, or `codex-researcher` agents and Herdr agents on other machines.
 Non-trivial changes get an Org plan in `~/.mimir/plans/` that you annotate with
 `FEEDBACK` headings and mark `APPROVED` before work starts.
+
+## Topic board
+
+Mimir keeps one Org heading per objective (status, TL;DR, actions and
+questions for you, comments) in
+`${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}`, beside your other Org
+notes rather than in the Mimir home, so it shows up in your agenda tools. To
+see it as a board:
+
+```sh
+python3 skills/topic-board/scripts/board.py --open   # or ask Mimir to start it
+```
+
+It serves on `127.0.0.1` only, with Board, Topics, and Inbox tabs, Catppuccin
+themes, and Vim keys (`?` lists them). Comments you write there are saved as
+`FEEDBACK` entries in the Org file and sent to the orchestrator's Herdr pane;
+Mimir replies under each and marks it `ADDRESSED`.
 
 ## Wiki memory
 

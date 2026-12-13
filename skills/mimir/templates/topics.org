@@ -1,0 +1,45 @@
+#+title: Mimir topics
+#+startup: overview
+#+filetags: :mimir:
+#+TODO: TODO | DONE
+#+TODO: QUESTION | ANSWERED
+#+TODO: FEEDBACK | ADDRESSED
+
+# One top-level heading per objective. Mimir keeps these current; the
+# topic-board skill shows them in a browser and writes your comments back here.
+# Copied to ${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org} on first use.
+#
+# Status is the :STATUS: property, not a TODO keyword, so your agenda stays
+# clean: backlog | in-progress | needs-you | in-review | waiting-merge | done.
+# Actions are things YOU must do (TODO/DONE); Questions are QUESTION/ANSWERED;
+# Comments are FEEDBACK entries from the board, which Mimir replies to and marks
+# ADDRESSED. Any other section (Log, Notes, ...) is kept verbatim.
+#
+# Example (commented out so it stays off your agenda):
+#
+# * Example topic
+# :PROPERTIES:
+# :ID: example
+# :STATUS: needs-you
+# :UPDATED: [2026-01-01 Thu 09:00]
+# :REPO: ~/src/example
+# :PLAN: [[file:~/.mimir/plans/2026-01-01-example.org]]
+# :END:
+# ** TL;DR
+# One to three lines a human can read in five seconds.
+# ** Actions
+# *** TODO Something the user must do
+# ** Questions
+# *** QUESTION Which option should we take?
+# Context for the question. When answered: ANSWERED, then the answer.
+# ** Comments
+# *** FEEDBACK [2026-01-01 Thu 09:05] tldr: first line of the comment
+# :PROPERTIES:
+# :ANCHOR: tldr
+# :QUOTE: One to three lines...
+# :END:
+# Full comment text.
+# **** Reply [2026-01-01 Thu 09:20]
+# Mimir's reply; then FEEDBACK becomes ADDRESSED.
+# ** Log
+# - [2026-01-01 Thu 09:00] status backlog -> needs-you

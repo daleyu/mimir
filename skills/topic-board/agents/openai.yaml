@@ -1,0 +1,4 @@
+interface:
+  display_name: "Topic board"
+  short_description: "Open the Vim-first web board of Mimir topics and comments"
+  default_prompt: "Use $topic-board to start the topic board and open it in my browser."

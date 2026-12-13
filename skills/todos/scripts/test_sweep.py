@@ -44,6 +44,49 @@ PLAN = """#+TITLE: Sample
 * QUESTION Which branch?
 * ANSWERED Settled one
 """
+TOPICS = """#+title: Mimir topics
+#+TODO: TODO | DONE
+#+TODO: QUESTION | ANSWERED
+#+TODO: FEEDBACK | ADDRESSED
+
+# * Commented example
+# :STATUS: needs-you
+
+* Ship the thing
+:PROPERTIES:
+:ID: ship
+:STATUS: needs-you
+:UPDATED: [2026-01-10 Sat 09:00]
+:END:
+** TL;DR
+Almost there.
+** Actions
+*** TODO Approve the release
+*** DONE Read the plan
+** Questions
+*** QUESTION Tag it v2?
+*** ANSWERED Which remote?
+main
+** Comments
+*** FEEDBACK [2026-01-10 Sat 09:05] tldr: wording is off
+:PROPERTIES:
+:ANCHOR: tldr
+:END:
+Please fix.
+*** ADDRESSED [2026-01-09 Fri 09:05] topic: done already
+* Old work
+:PROPERTIES:
+:STATUS: in-progress
+:UPDATED: [2026-01-02 Fri]
+:END:
+* Undated idea
+* Finished
+:PROPERTIES:
+:ID: fin
+:STATUS: done
+:UPDATED: [2025-12-01 Mon]
+:END:
+"""
 HERDR = r"""#!/bin/sh
 case "$*" in
   "machine list --json") echo '[]' ;;
@@ -70,7 +113,11 @@ class SweepTest(unittest.TestCase):
         os.makedirs(bindir)
         self.write("bin/herdr", HERDR)
         os.chmod(os.path.join(bindir, "herdr"), stat.S_IRWXU)
-        self.env = {k: os.environ.get(k) for k in ("PATH", "HERDR_ENV", "HERDR_PANE_ID")}
+        self.env = {k: os.environ.get(k)
+                    for k in ("PATH", "HERDR_ENV", "HERDR_PANE_ID", "MIMIR_TOPICS", "NOTES_DIR")}
+        self.topics = os.path.join(self.home, "topics.org")  # absent unless a test writes it
+        os.environ["MIMIR_TOPICS"] = self.topics
+        os.environ.pop("NOTES_DIR", None)
         os.environ["PATH"] = bindir + os.pathsep + os.environ["PATH"]
         os.environ["HERDR_ENV"] = "1"
         os.environ["HERDR_PANE_ID"] = "w9:p9"  # the caller's own pane is skipped
@@ -178,6 +225,47 @@ class SweepTest(unittest.TestCase):
             sweep.main(["--home", empty])
         self.assertIn("herdr: not inside Herdr", buf.getvalue())
         self.assertIn("no todos.json", buf.getvalue())
+
+    def test_topics(self):
+        self.write("topics.org", TOPICS)
+        g = self.sweep([])["groups"]
+        needs, stale = "\n".join(g["Needs you"]), "\n".join(g["Stale"])
+        self.assertIn("topic needs you: Ship the thing (ship), 1 open actions", needs)
+        self.assertIn("open QUESTION (1) in topic ship: Tag it v2?", needs)
+        self.assertNotIn("Which remote?", needs)
+        self.assertIn("open FEEDBACK (1) in topic ship: [2026-01-10 Sat 09:05] tldr: wording", needs)
+        self.assertNotIn("done already", needs)
+        self.assertNotIn("Commented example", needs + stale)
+        self.assertIn("topic Old work (old-work) [in-progress] 8d old", stale)
+        self.assertIn("topic Undated idea (undated-idea) [backlog] no :UPDATED:", stale)
+        self.assertNotIn("Ship the thing", stale)          # 0 days old
+        self.assertNotIn("Finished", stale)                # done topics never go stale
+        self.assertFalse(any("topics file" in n for n in g["Notes"]))
+
+    def test_topics_status_change(self):
+        self.write("topics.org", TOPICS)
+        self.sweep([])
+        self.write("topics.org", TOPICS.replace(":STATUS: needs-you", ":STATUS: in-review"))
+        done = "\n".join(self.sweep([], today="2026-01-11")["groups"]["Done since last check"])
+        self.assertIn("topic ship: needs-you -> in-review", done)
+
+    def test_topics_missing_and_paths(self):
+        g = self.sweep([])["groups"]
+        self.assertTrue(any("no topics file at" in n for n in g["Notes"]))
+        os.environ.pop("MIMIR_TOPICS")
+        os.environ["NOTES_DIR"] = "/n"
+        self.assertEqual(sweep.topics_path(), "/n/mimir/topics.org")
+        self.assertEqual(sweep.topics_path("/x.org"), "/x.org")
+
+    def test_cli_topics_flag(self):
+        os.environ["HERDR_ENV"] = ""
+        other = os.path.join(self.home, "other.org")
+        with open(other, "w") as f:
+            f.write(TOPICS)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            sweep.main(["--home", self.home, "--topics", other, "--no-snapshot"])
+        self.assertIn("topic needs you: Ship the thing", buf.getvalue())
 
 
 if __name__ == "__main__":

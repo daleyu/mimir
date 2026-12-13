@@ -1,6 +1,6 @@
 ---
 name: todos
-description: Sweep the current state of everything Mimir tracks (running background subagents and Herdr agents, plans in review with open feedback or questions, queue items, stale notes, dirty or unpushed repos, optional Org TODOs) into one short report, and reconcile the Mimir notes with what it found. Use when the user asks what is running, what is open, what needs them, or for a status check.
+description: Sweep the current state of everything Mimir tracks (running background subagents and Herdr agents, plans in review with open feedback or questions, topics that need the user, queue items, stale notes, dirty or unpushed repos, optional Org TODOs) into one short report, and reconcile the Mimir notes with what it found. Use when the user asks what is running, what is open, what needs them, or for a status check.
 ---
 
 The Mimir home is `${MIMIR_HOME:-$HOME/.mimir}` (HOME below). It holds all
@@ -32,7 +32,10 @@ liveness judgments. Add `--json` for the raw sources behind a line.
 The helper reads, never changes: Herdr agents, workspaces, and saved machines
 (only inside Herdr, `HERDR_ENV=1`), `notes/state.md` and `notes/queue.md`,
 `plans/*.org` (`#+STATUS:`, open `FEEDBACK` and `QUESTION` headings, inline
-`# FEEDBACK:` lines), and, when `HOME/todos.json` lists them, the git state of
+`# FEEDBACK:` lines), the Org topics file (TOPICS:
+`--topics PATH`, else `$MIMIR_TOPICS`, else
+`${NOTES_DIR:-~/notes}/mimir/topics.org`; `:STATUS:`, `:UPDATED:`, open
+`QUESTION` and `FEEDBACK` entries), and, when `HOME/todos.json` lists them, the git state of
 repos and Org TODO files. Without `todos.json` it skips those two and says so; to
 enable them, copy `templates/todos.json` there and edit it: `repos` (paths, `~`
 allowed), `org_files` (paths or globs), `herdr_machines` (also sweep enabled saved
@@ -68,11 +71,14 @@ changed and push; otherwise just save them.
 Reply with the helper's groups, at most about 40 lines, empty groups left out:
 
 - **Running**: live subagents and Herdr agents, one line each.
-- **Needs you**: blocked agents, plans in REVIEW, open FEEDBACK and QUESTION,
-  queue items, dirty or unpushed repos, due Org items.
+- **Needs you**: blocked agents, plans in REVIEW, `needs-you` topics, open
+  FEEDBACK and QUESTION (plans and topics), queue items, dirty or unpushed
+  repos, due Org items.
 - **Stale**: notes facts older than `stale_after_days` (default 1) or undated
-  where dates matter, and what could refresh each.
-- **Done since last check**: agents finished or gone, plan status changes.
+  where dates matter, topics not `done` whose `:UPDATED:` is older or missing,
+  and what could refresh each.
+- **Done since last check**: agents finished or gone, plan and topic status
+  changes.
 
 Finish with one line on the notes edits you made (or "notes unchanged") and any
 source the helper skipped.

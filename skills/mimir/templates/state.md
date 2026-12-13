@@ -14,7 +14,9 @@ Unknown. Catch-up target: role, preferences (see `../wiki/feedback.md` in the Mi
 
 ## Projects
 
-Catch-up target: active projects, goals, deadlines, current status.
+Per-objective status, TL;DR, actions, and questions live in
+`${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}`, not here. Keep only
+cross-project context here. Catch-up target: active projects, goals, deadlines.
 
 ## Team and people
 
