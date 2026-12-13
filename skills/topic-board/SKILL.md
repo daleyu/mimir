@@ -89,8 +89,8 @@ Leader is Space; a pending key times out after 300 ms and `Esc` clears it.
 | `<leader>ma`, `<leader>mg` | comment on the focused block (or selected text), general comment |
 | `<leader>me`, `<leader>md`, `<leader>mD` | edit, delete, delete all drafts |
 | `]r` `[r`, `<leader>ml`, `<leader>mt` | next or previous draft, list drafts, show all inline |
-| `<leader>my`, `<leader>ms`, `<leader>mp` | copy drafts, send drafts to Mimir, pick the target pane |
-| `<leader>mm` | comment action menu |
+| `<leader>mm` | send drafts to Mimir |
+| `<leader>my`, `<leader>mp`, `<leader>mo` | copy drafts, pick the target pane, comment action menu |
 | `<leader>tt`, `<leader>tc` | cycle theme, compact cards |
 | `g?` | help |
 

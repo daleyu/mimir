@@ -860,7 +860,7 @@ function renderTop() {
   $('#actions').replaceChildren(
     btn('↻ refresh', () => refreshAll(true)),
     btn(h('span', null, 'comments ', h('span', { class: 'bubble', text: String(n) })), listDrafts, n ? 'hot' : ''),
-    btn(S.submitting ? 'Sending…' : 'Send to Mimir', submitDrafts, 'send', !n || S.submitting, 'Submit all draft comments (␣ms)'),
+    btn(S.submitting ? 'Sending…' : 'Send to Mimir', submitDrafts, 'send', !n || S.submitting, 'Submit all draft comments (␣mm)'),
     btn('Find', topicPicker, '', false, '␣f'),
     btn('Commands', commandPalette, '', false, '␣p'),
     btn(h('span', null, h('span', { class: 'ring' }), theme), themeMenu, 'theme', false, 'Theme (␣tt cycles)'));
@@ -870,10 +870,10 @@ function renderTop() {
 const HINTS = {
   board: [[['h', 'l'], 'columns'], [['j', 'k'], 'cards'], [['<C-d>', '<C-u>'], 'half page'], [['gg', 'G'], 'first/last'],
     [['n', 'N'], 'next open'], [['zz'], 'center'], [['<CR>'], 'open'], [['i'], 'open items'], [['o'], 'doc'], [['<lt>', '>'], 'status'],
-    [['<leader>ma'], 'comment'], [['<leader>mm'], 'actions'], [['<leader>ms'], 'send to Mimir'], [[']', '['], 'tabs'],
+    [['<leader>ma'], 'comment'], [['<leader>mm'], 'send to Mimir'], [['<leader>mo'], 'actions'], [[']', '['], 'tabs'],
     [['<leader>f'], 'picker'], [['<leader>p'], 'commands'], [['g?'], 'help']],
   inbox: [[['j', 'k'], 'items'], [['<CR>'], 'go to topic'], [['x'], 'toggle action'], [['n', 'N'], 'next open'],
-    [['<leader>ma'], 'comment'], [['<leader>me'], 'edit draft'], [['<leader>md'], 'delete draft'], [['<leader>ms'], 'send to Mimir'],
+    [['<leader>ma'], 'comment'], [['<leader>me'], 'edit draft'], [['<leader>md'], 'delete draft'], [['<leader>mm'], 'send to Mimir'],
     [[']', '['], 'tabs'], [['<leader>f'], 'picker'], [['<leader>p'], 'commands'], [['g?'], 'help']],
 };
 
@@ -978,7 +978,7 @@ function helpParagraph(kind) {
     ? [['j', 'k'], ' block cursor; ', [']]', '[['], ' headings; ', ['h'], ' outline; ', ['Enter'], ' zoom an image; ', ['␣', 'm', 'a'], ' comment on the block; ', ['y'], ' yank; ', ['q'], ' back.']
     : ['Click a block (or ', ['j', 'k'], ') for the line cursor; its gutter copies the org line (', ['nvim'], ' for an nvim command), ', ['+'], ' comments. Keys: ',
       ['C-d', 'C-u'], ' ', ['gg', 'G'], ' move; ', ['h'], ' sidebar; ', ['Enter'], ' fold/open; ', ['o'], ' doc; ', ['x'], ' toggle action; ', ['/'], ' filter; ',
-      [']g', '[g'], ' tabs; leader ', ['␣'], ': ', ['f'], ' topics, ', ['p'], ' commands, ', ['m', 'a'], ' comment on the cursor line, ', ['m', 's'], ' send to Mimir; ',
+      [']g', '[g'], ' tabs; leader ', ['␣'], ': ', ['f'], ' topics, ', ['p'], ' commands, ', ['m', 'a'], ' comment on the cursor line, ', ['m', 'm'], ' send to Mimir; ',
       ['y'], ' yank; ', ['z', 'z'], ' center (', ['Esc'], ' first if a control has focus).'];
   for (const x of parts) p.append(...(Array.isArray(x) ? kbd(...x) : [x]));
   return p;
@@ -2602,14 +2602,14 @@ const BINDINGS = [
   ['<leader>tc', 'Compact cards', toggleCompact, 'Toggles'],
   ['<leader>ma', 'Comment on the block (or selected text)', commentAdd, 'Comments'],
   ['<leader>mg', 'General comment', commentGeneral, 'Comments'],
-  ['<leader>mm', 'Comment actions (monku menu)', actionPicker, 'Comments'],
+  ['<leader>mo', 'Comment actions menu', actionPicker, 'Comments'],
   ['<leader>me', 'Edit draft under cursor', () => withDraftUnderCursor('Edit', editDraft), 'Comments'],
   ['<leader>md', 'Delete draft under cursor', () => withDraftUnderCursor('Delete', deleteDraft), 'Comments'],
   ['<leader>mD', 'Delete all drafts', clearDrafts, 'Comments'],
   ['<leader>ml', 'List drafts', listDrafts, 'Comments'],
   ['<leader>mt', 'Toggle all drafts inline', toggleDraftView, 'Comments'],
   ['<leader>my', 'Copy drafts to clipboard', copyDrafts, 'Comments'],
-  ['<leader>ms', 'Send drafts to Mimir', submitDrafts, 'Comments'],
+  ['<leader>mm', 'Send drafts to Mimir', submitDrafts, 'Comments'],
   ['<leader>mp', 'Pick delivery target', () => pickTarget(), 'Comments'],
   [']r', 'Next item with a draft', ({ count1 }) => jumpDraft(1, count1), 'Comments'],
   ['[r', 'Previous item with a draft', ({ count1 }) => jumpDraft(-1, count1), 'Comments'],
