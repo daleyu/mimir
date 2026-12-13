@@ -6,7 +6,7 @@
 #+TODO: FEEDBACK | ADDRESSED
 
 # One top-level heading per objective. Mimir keeps these current; the
-# topic-board skill shows them in a browser and writes your comments back here.
+# board app shows them in a browser and writes your comments back here.
 # Copied to ${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org} on first use.
 #
 # Status is the :STATUS: property, not a TODO keyword, so your agenda stays

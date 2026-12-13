@@ -133,7 +133,7 @@ filter their Org todo views to one plan.
 ## Topics: the user's view of every objective
 
 TOPICS holds one top-level heading per objective, in the schema of the skill's
-`templates/topics.org`; the `topic-board` skill shows it as a web board. When
+`templates/topics.org`; the user reads it in a separate board app. When
 you dispatch a manager for a new objective, add its topic (`:ID:` slug,
 `:STATUS:`, `:UPDATED:`, `:REPO:`/`:PLAN:` when known). Keep each topic current
 whenever a signal changes it:
@@ -152,8 +152,7 @@ whenever a signal changes it:
   Each session, also pick up open `FEEDBACK` that never arrived as a message.
 - Edit TOPICS surgically (only the lines you change; the board may be open).
   After each major topic or notes change, commit and push it in the notes repository
-  (only the files you changed, never the user's other notes). Offer to start the board
-  (`topic-board` skill) when the user wants an overview or has much to review.
+  (only the files you changed, never the user's other notes).
 
 ## Notifications
 

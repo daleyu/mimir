@@ -11,7 +11,7 @@ never anything about the user's work.
   statuses, docs, questions, or decisions, not even as examples or test
   fixtures (use generic placeholders such as "Example project"). Topic state
   lives in the user's Org notes (`${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}`),
-  which the topic board reads; this repo only holds the code that renders it.
+  which a separate board app reads; this repo holds no user interface.
 - A session here is not the orchestrator unless the user invokes the `mimir`
   skill. Subagents and delegated agents never take that role; they do their task
   and return `BLOCKED: <question>` instead of guessing.

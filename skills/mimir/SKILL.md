@@ -22,7 +22,7 @@ $MIMIR_HOME/
 Per-topic state (status, TL;DR, the user's actions and questions, board
 comments) lives in the user's Org notes instead, at
 `${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}` (TOPICS); the
-`topic-board` skill serves it as a web board. Commit and push it in the notes
+user reads it in a separate board app. Commit and push it in the notes
 repository after each major topic change (only the files you changed).
 
 On first use, create missing files from [templates/](templates/): `state.md`,

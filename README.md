@@ -17,7 +17,6 @@ about your work is ever committed here.
 | --- | --- |
 | [skills/mimir](skills/mimir/SKILL.md) | The orchestrator skill and its [charter](skills/mimir/CHARTER.md): one long-lived session that delegates to managers and workers, keeps compact notes, and asks one high-value question per turn. |
 | [skills/mimir/templates](skills/mimir/templates) | Seeds for the Mimir home: notes (`state.md`, `queue.md`, `lessons.md`), `rules.md`, the Org plan template, and `topics.org` for the topics file. |
-| [skills/topic-board](skills/topic-board/SKILL.md) | Local, Vim-first web board of Mimir topics (status columns, TL;DR, your actions and questions), with comments delivered to the orchestrator through Herdr. |
 | [agents](agents) | Claude Code agent types the orchestrator dispatches: `manager`, `worker`, `researcher`, `codex-researcher`. |
 | [skills/dump](skills/dump/SKILL.md), [organize-wiki](skills/organize-wiki/SKILL.md), [lint-wiki](skills/lint-wiki/SKILL.md) | Wiki memory: append tagged session learnings to an inbox, file them into topic pages daily, and audit pages for stale claims. |
 | [skills/todos](skills/todos/SKILL.md) | Status sweep: running subagents and Herdr agents, plans and feedback awaiting you, stale notes, dirty or unpushed repos (listed in `~/.mimir/todos.json`), in one short report; reconciles the Mimir notes. |
@@ -59,22 +58,15 @@ it; it dispatches `manager` agents per objective, which run `worker`,
 Non-trivial changes get an Org plan in `~/.mimir/plans/` that you annotate with
 `FEEDBACK` headings and mark `APPROVED` before work starts.
 
-## Topic board
+## Topics
 
 Mimir keeps one Org heading per objective (status, TL;DR, actions and
 questions for you, comments) in
 `${MIMIR_TOPICS:-${NOTES_DIR:-~/notes}/mimir/topics.org}`, beside your other Org
-notes rather than in the Mimir home, so it shows up in your agenda tools. To
-see it as a board:
-
-```sh
-python3 skills/topic-board/scripts/board.py --open   # or ask Mimir to start it
-```
-
-It serves on `127.0.0.1` only, with Board, Topics, and Inbox tabs, Catppuccin
-themes, and Vim keys (`?` lists them). Comments you write there are saved as
-`FEEDBACK` entries in the Org file and sent to the orchestrator's Herdr pane;
-Mimir replies under each and marks it `ADDRESSED`.
+notes rather than in the Mimir home, so it shows up in your agenda tools. The
+interface for reading and commenting on them (a web board) lives outside this
+repo; it writes comments as `FEEDBACK` entries and sends them to the
+orchestrator's pane, and Mimir replies under each and marks it `ADDRESSED`.
 
 ## Wiki memory
 
