@@ -65,22 +65,15 @@ a source exists. Stop when the unknowns stop changing your decisions.
 
 Agent types (`agents/*.md` in the skill's repository, linked into
 `~/.claude/agents` by its `sync.sh`): dispatch with `subagent_type` `manager` (one objective end to end),
-`worker` (one bounded task), `researcher` (hard read-only research), or
-`codex-researcher` (easy research run on Codex). Never `general-purpose`. The
-type files carry the standing rules (not the orchestrator, BLOCKED, PR rules),
-so briefs carry only the task. Types load at session start; until a new
+`worker` (one bounded task), or `researcher` (all read-only research). Never
+`general-purpose`. The type files carry the standing rules (not the
+orchestrator, BLOCKED, PR rules), so briefs carry only the task. Types load at session start; until a new
 session picks them up, keep the standing lines in briefs.
 
 Research routing:
-- Easy research goes to a **Codex researcher**: reading docs, summarizing, or
-  writing and running simple queries. Dispatch it as a background Bash call
-  (this counts as dispatching, like the Agent tool): `cd /tmp && codex exec -s
-  read-only --skip-git-repo-check --ephemeral -m gpt-6.1-sol -c model_reasoning_effort=low -o
-  /tmp/codex-<task>.txt "<brief>" </dev/null > /tmp/codex-<task>.log 2>&1`,
-  then read only the `-o` file.
-- Anything needing analysis, discovery, root-causing, or heavy code reading goes
-  to a **Claude** researcher or manager (Agent tool).
-- Briefs are the same either way; the Codex brief must be self-contained.
+- All research, easy or hard, goes to a Claude `researcher` (or a manager for a
+  multi-step objective) via the Agent tool: reading docs, summarizing, writing
+  and running queries, analysis, discovery, root-causing, heavy code reading.
 
 Staying aware:
 - Track every live manager in `state.md` > Active managers: objective, agent

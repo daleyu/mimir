@@ -17,7 +17,7 @@ about your work is ever committed here.
 | --- | --- |
 | [skills/mimir](skills/mimir/SKILL.md) | The orchestrator skill and its [charter](skills/mimir/CHARTER.md): one long-lived session that delegates to managers and workers, keeps compact notes, and asks one high-value question per turn. |
 | [skills/mimir/templates](skills/mimir/templates) | Seeds for the Mimir home: notes (`state.md`, `queue.md`, `lessons.md`), `rules.md`, the Org plan template, and `topics.org` for the topics file. |
-| [agents](agents) | Claude Code agent types the orchestrator dispatches: `manager`, `worker`, `researcher`, `codex-researcher`. |
+| [agents](agents) | Claude Code agent types the orchestrator dispatches: `manager`, `worker`, `researcher`. |
 | [skills/dump](skills/dump/SKILL.md), [organize-wiki](skills/organize-wiki/SKILL.md), [lint-wiki](skills/lint-wiki/SKILL.md) | Wiki memory: append tagged session learnings to an inbox, file them into topic pages daily, and audit pages for stale claims. |
 | [skills/todos](skills/todos/SKILL.md) | Status sweep: running subagents and Herdr agents, plans and feedback awaiting you, stale notes, dirty or unpushed repos (listed in `~/.mimir/todos.json`), in one short report; reconciles the Mimir notes. |
 | [skills/improve-agent-efficiency](skills/improve-agent-efficiency/SKILL.md) | Outside review of past Mimir sessions, run in its own session: traces what Mimir did and delegated, writes where agents went wrong to `~/.mimir/reviews/`, and fixes the cause in the charter, agent types, or `lessons.md`. |
@@ -53,8 +53,8 @@ rules over `ssh -o BatchMode=yes` to saved Herdr machines.
 
 Start one long-lived session and invoke `/mimir` (Claude Code) or `$mimir`
 (Codex). On first use it seeds `~/.mimir/notes/` from the templates. Talk only to
-it; it dispatches `manager` agents per objective, which run `worker`,
-`researcher`, or `codex-researcher` agents and Herdr agents on other machines.
+it; it dispatches `manager` agents per objective, which run `worker` or
+`researcher` agents and Herdr agents on other machines.
 Non-trivial changes get an Org plan in `~/.mimir/plans/` that you annotate with
 `FEEDBACK` headings and mark `APPROVED` before work starts.
 

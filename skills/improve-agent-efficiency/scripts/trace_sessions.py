@@ -29,7 +29,7 @@ from typing import Any, Iterator, Optional
 
 CLAUDE_DIR = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 CODEX_DIR = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
-MIMIR_TYPES = {"manager", "worker", "researcher", "codex-researcher"}
+MIMIR_TYPES = {"manager", "worker", "researcher"}
 # Orchestrator tools that count as dispatching or bookkeeping, not task work.
 DISPATCH_TOOLS = {"Agent", "Task", "SendMessage", "TaskStop", "ToolSearch", "Skill",
                   "ListAgents", "AskUserQuestion"}
@@ -234,7 +234,7 @@ def trace_claude(sess: dict, width: int) -> dict:
                         pending[str(b.get("id"))] = ev
                         if ev["type"] not in MIMIR_TYPES:
                             flags.append("#%d dispatched type %r, not a Mimir agent type "
-                                         "(manager/worker/researcher/codex-researcher)"
+                                         "(manager/worker/researcher)"
                                          % (n, ev["type"]))
                         events.append(ev)
                     elif name == "SendMessage":
